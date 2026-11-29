@@ -475,8 +475,16 @@
           h += '<section><h2 class="h2">4. Ce qui distingue le programme des autres candidats</h2><p class="mut">Proximité de chaque candidat avec le livret, axe par axe, de −2 (opposé) à +2 (proche).</p>' + PA.heatLeg(["opposé", "plutôt opposé", "partiel", "plutôt proche", "proche"]) +
             PA.heat(A.axes.map(function (a) { return [a, a]; }), A.candidats.map(function (c) { return [c.id, c.nom]; }), function (r, c) { var x = ((A.candidats.filter(function (k) { return k.id === c[0]; })[0] || {}).positions || {})[r[0]]; return x && x.proche_de_philippe != null ? x.proche_de_philippe : null; }, function (r, c, v) { var x = ((A.candidats.filter(function (k) { return k.id === c[0]; })[0] || {}).positions || {})[r[0]]; return c[1] + " · " + r[1] + " : " + (x ? x.position + (x.source ? " (" + x.source + ")" : "") : "pas de position relevée"); }, "Proximité des candidats avec le programme éducation") + "</section>";
         }
+        var R = C.education_revue;
+        if (R && (R.parties || []).length) {
+          h += '<section><h2 class="h2">5. ' + esc(R.titre || "Ce que disent les études") + "</h2>" + (R.chapeau ? '<p class="lead">' + lk(inline(R.chapeau)) + "</p>" : "") +
+            '<p class="mut">Revue de littérature du GT Éducation, mise à jour le ' + esc(fdate(R.maj)) + ". " + esc(R.methode || "") + "</p>" +
+            (R.parties || []).map(function (p, k) { return '<details class="mes"' + (k ? "" : " open") + '><summary><div class="mt">' + esc(p.titre) + '</div>' + (p.resume ? '<p class="verd">' + esc(p.resume) + "</p>" : "") + '</summary><div class="mb lire">' + rich(p.md, 1) + "</div></details>"; }).join("") +
+            ((R.sources || []).length ? '<details class="mes"><summary><div class="mt">Sources (' + R.sources.length + ')</div></summary><div class="mb"><ul class="lst">' + R.sources.map(function (s) { return "<li>" + (s.lien ? ln(s.lien, s.ref) : esc(s.ref)) + (s.niveau ? ' <span class="mut">(' + esc(s.niveau) + ")</span>" : "") + "</li>"; }).join("") + "</ul></div></details>" : "") +
+            ((R.a_verifier || []).length ? '<details class="mes"><summary><div class="mt">À vérifier avant usage</div></summary><div class="mb"><ul class="lst">' + R.a_verifier.map(function (x) { return "<li>" + esc(x) + "</li>"; }).join("") + "</ul></div></details>" : "") + "</section>";
+        }
         var G = {}; (E.etudes || []).forEach(function (x) { (G[x.groupe] = G[x.groupe] || []).push(x); });
-        h += '<section><h2 class="h2">5. Études pour le groupe de travail</h2><div class="thg">' + Object.keys(G).map(function (g) { return '<div class="thc"><b>' + esc({ handicap: "Handicap", "sante-mentale": "Santé mentale", ia: "IA" }[g] || g) + "</b>" + G[g].map(function (x) { return "<span>" + (ln(x.lien, x.titre) || esc(x.titre)) + ' <span class="mut">· ' + esc(x.origine || "") + "</span></span>"; }).join("") + "</div>"; }).join("") + "</div></section>";
+        h += '<section><h2 class="h2">' + (R && (R.parties || []).length ? "6" : "5") + '. Études pour le groupe de travail</h2><div class="thg">' + Object.keys(G).map(function (g) { return '<div class="thc"><b>' + esc({ handicap: "Handicap", "sante-mentale": "Santé mentale", ia: "IA" }[g] || g) + "</b>" + G[g].map(function (x) { return "<span>" + (ln(x.lien, x.titre) || esc(x.titre)) + ' <span class="mut">· ' + esc(x.origine || "") + "</span></span>"; }).join("") + "</div>"; }).join("") + "</div></section>";
         box.innerHTML = h;
       };
       PA.routes["edu-prop"] = rendre; rendre();
