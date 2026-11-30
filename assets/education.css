@@ -43,3 +43,6 @@
 .ed-flash{outline:2px solid var(--accent);outline-offset:3px}
 .ed textarea{width:100%;font:inherit}
 @media print{.ed-if{display:none}}
+
+.ed-img{display:block;max-width:100%;height:auto;border:1px solid #E3E3DE;border-radius:6px;background:#fff}
+.ed-chaine{margin:0 0 1.6rem}

@@ -7,6 +7,30 @@
   var SITE = "https://politiques-educatives.github.io";
   var IMPL = { soutient: "Va dans notre sens", condition: "À une condition", nuance: "Nuance", contredit: "Contredit" };
   var ELAB = { "convergent": "Convergent", "à compléter": "À compléter", "tension": "Tension", "hors champ": "Hors champ" };
+  // ---------- chaîne « du revenu familial au premier emploi » (30/11/2026), données : data/education-chaine.json
+  function chaineBars(g, esc) {
+    var W = 640, lh = 26, top = 30, lw = 250, H = top + g.lignes.length * (lh * 2 + 10) + 6, X = function (v) { return lw + v / 100 * (W - lw - 50); }, cols = ["#1F3F8F", "#C26A12"];
+    var o = '<svg class="ed-svg" viewBox="0 0 ' + W + " " + H + '" role="img" aria-label="' + esc(g.titre) + '">';
+    g.groupes.forEach(function (n, i) { o += '<rect x="' + (lw + i * 190) + '" y="6" width="12" height="12" rx="2" fill="' + cols[i] + '"/><text x="' + (lw + 18 + i * 190) + '" y="16" font-size="12" fill="#444850">' + esc(n) + "</text>"; });
+    g.lignes.forEach(function (l, j) { var y = top + j * (lh * 2 + 10);
+      o += '<text x="' + (lw - 8) + '" y="' + (y + lh) + '" text-anchor="end" font-size="12.5" fill="#1B1D22">' + esc(l[0]) + "</text>";
+      l[1].forEach(function (v, i) { var yy = y + i * lh; o += '<rect x="' + lw + '" y="' + (yy + 3) + '" width="' + (X(v) - lw).toFixed(1) + '" height="' + (lh - 8) + '" rx="3" fill="' + cols[i] + '"><title>' + esc(g.groupes[i] + " : " + v.toFixed(1).replace(".", ",") + " %") + "</title></rect>" +
+        '<text x="' + (X(v) + 6).toFixed(1) + '" y="' + (yy + lh - 9) + '" font-size="12" font-weight="700" fill="#1B1D22">' + v.toFixed(1).replace(".", ",") + " %</text>"; }); });
+    return '<figure class="ed-fig"><figcaption>' + esc(g.titre) + "</figcaption>" + o + '</svg><p class="mut">' + esc(g.unite) + ". Source : " + esc(g.source) + ".</p></figure>";
+  }
+  function chaineHtml(ctx) {
+    var C = ctx.C.education_chaine, esc = ctx.esc; if (!C) return "";
+    var par = function (t) { return "<p>" + esc(t) + "</p>"; };
+    var h = '<h2 class="h2">' + esc(C.titre) + "</h2>" + par(C.intro);
+    C.etapes.forEach(function (e) {
+      h += '<h3 class="ed-h3">' + esc(e.titre) + "</h3>" + par(e.texte);
+      (C.graphiques || []).filter(function (g) { return g.etape === e.id; }).forEach(function (g) { h += chaineBars(g, esc); });
+      (C.images || []).filter(function (g) { return g.etape === e.id; }).forEach(function (g) { h += '<figure class="ed-fig"><img class="ed-img" src="' + esc(g.src) + '" alt="' + esc(g.alt) + '" loading="lazy"><p class="mut">' + esc(g.legende) + "</p></figure>"; });
+    });
+    h += '<h3 class="ed-h3">' + esc(C.declassement.titre) + "</h3>" + par(C.declassement.texte);
+    if (C.lien_interactif) h += '<p class="mut">Chaque étape est descriptive, non causale, et compare des cohortes différentes. Version interactive en anglais : <a href="' + esc(C.lien_interactif) + '" target="_blank" rel="noopener">' + esc(C.lien_interactif) + "</a>.</p>";
+    return h;
+  }
   var TAG2THEME = { formation: "ecole", inegalites: "ecole", inclusion: "handicap", ecrans: "handicap", orientation: "orientation", emploi: "orientation" };
   var M = null; // modèle construit une fois
 
@@ -339,6 +363,7 @@
     renderBoussole: function (ctx, el) {
       var r = model(ctx) ? R(ctx) : null; if (!r) { el.innerHTML = absent; return; }
       put(ctx, el, '<div class="thead"><h1>Boussole des formations</h1><p class="lead">De la 5e au premier emploi : les débouchés de chaque formation (Affelnet, Parcoursup, Mon Master) et ce que l\'IA sait déjà faire des premiers métiers. Prototype du GT Éducation.</p><p>' + r.ext(SITE + "/boussole/", "Ouvrir en pleine page") + " · " + r.ext(SITE + "/boussole/#carte", "La carte des lycées pro") + '</p></div><details class="in ed-frame" open data-ed-src="' + SITE + '/boussole/" data-ed-title="Boussole des formations"><summary>La Boussole</summary></details>');
+      var ch = chaineHtml(ctx); if (ch) { var w = document.createElement("div"); w.className = "ed-chaine"; w.innerHTML = ch; var fr0 = el.querySelector(".ed-frame"); fr0.parentNode.insertBefore(w, fr0); }
       var d = el.querySelector(".ed-frame"), f = document.createElement("iframe"); f.className = "ed-if"; f.setAttribute("title", "Boussole des formations"); f.setAttribute("loading", "lazy"); f.src = SITE + "/boussole/"; if (!d.querySelector("iframe")) d.appendChild(f);
     },
     renderTester: function (ctx, el) { // ancienne page « Tester une proposition avec des personas »
