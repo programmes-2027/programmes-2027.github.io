@@ -169,3 +169,10 @@ textarea,input:not([type=checkbox]):not(.search):not(#pw),select{font:inherit;fo
 details.thc summary{list-style:none;cursor:pointer;display:flex;flex-direction:column;gap:6px}
 .tm .tags{display:flex;flex-wrap:wrap;gap:4px}.tm .mut{font-size:.85rem}
 .tm .badge{white-space:normal;text-align:left;max-width:100%}
+
+/* recherche par question */
+.rq-k{font-family:ui-monospace,Menlo,monospace;font-size:.72rem;letter-spacing:.06em;text-transform:uppercase;color:var(--mut);margin:0 0 .5rem}
+.rq-l{border-bottom:1px solid var(--line);margin-top:1.6rem}.rq-c{display:grid;grid-template-columns:11rem 1fr;gap:.4rem 1.6rem;border-top:1px solid var(--line);padding:1rem 0}
+.rq-n{font-weight:600}.rq-n span{display:block;font-weight:400;font-size:.8em;color:var(--mut)}.rq-t{margin:0 0 .3rem;font-size:1.08em}.rq-x{margin:0;color:var(--mut);font-size:.95em;line-height:1.5}.rq-d{margin-top:.5rem}.rq-m{margin-top:1rem}
+.rq-e{border-left:3px solid var(--acc);padding:.1rem 0 .1rem 1rem;margin:0 0 1.1rem}.rq-e p{margin:0 0 .3rem}.rq-tout{margin-top:2rem}.rq-vide{margin-top:1.5rem}
+@media(max-width:640px){.rq-c{grid-template-columns:1fr}}

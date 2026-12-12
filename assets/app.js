@@ -984,17 +984,43 @@
 
     // ---------- recherche globale
     var advAll = []; A.forEach(function (a) { a.themes.forEach(function (g) { g.items.forEach(function (it) { if (it.theme) advAll.push({ a: a, t: it.theme, titre: it.titre, s: norm(it.titre + " " + it.texte) }); }); }); if (a.riposte) a.riposte.fiches.forEach(function (f) { if (f.theme) advAll.push({ a: a, t: f.theme, titre: f.titre, s: norm(f.titre + " " + (f["Ce qui a été dit"] || "") + " " + (f["Riposte"] || "")) }); }); });
-    var prev = "accueil";
+    var prev = "accueil", RQ = window.RechercheQ, IXQ = null, tq = 0;
+    // Index par question, construit au premier usage à partir du contenu déjà déchiffré
+    var ixq = function () { if (IXQ) return IXQ; var D = [];
+      P.mesures.forEach(function (m) { D.push({ k: "philippe", nom: "Édouard Philippe", m: m, t: m.theme, titre: m.titre, texte: (m.texte || "") + " " + m.section, ext: m.texte || "", tags: "" }); });
+      A.forEach(function (a) { a.themes.forEach(function (g) { g.items.forEach(function (it) { if (it.theme) D.push({ k: a.id, nom: a.nom, t: it.theme, titre: it.titre, texte: it.texte, ext: it.texte }); }); });
+        if (a.riposte) a.riposte.fiches.forEach(function (f) { if (f.theme) D.push({ k: a.id, nom: a.nom, t: f.theme, titre: f.titre, texte: (f["Ce qui a été dit"] || "") + " " + (f["Vérification"] || "") + " " + (f["Riposte"] || ""), ext: f["Ce qui a été dit"] || "", dit: 1 }); }); });
+      IXQ = new RQ.Index(D); IXQ.ev = new RQ.Index(Object.keys(anal).map(function (t) { var x = anal[t], ms = P.mesures.filter(function (m) { return m.analyses.indexOf(t) >= 0; }); return { titre: x.titre || t, texte: x.fiche || x.detail || "", m: ms[0] }; }).filter(function (x) { return x.m; })); return IXQ; };
+    var advA = function (x, txt) { return '<a href="#" data-go="' + x.t + '" data-sub="adversaires" data-r="' + rid(x.titre) + '">' + esc(txt || x.titre) + "</a>"; };
+    var lienQ = function (d) { return d.m ? mlink(d.m, "").replace(/^<li[^>]*>|<\/li>$/g, "") : advA(d); };
+    var court = function (t, n) { t = String(t || ""); return t.length > n ? t.slice(0, n).replace(/\s+\S*$/, "") + "…" : t; };
+    var vueQuestion = function (txt) {
+      var I = ixq(), R = I.find(txt).filter(function (r) { return r.c >= .45; }), best = R.length ? R[0].s : 0, par = {}, ordre = [];
+      R.forEach(function (r) { if (r.s < best * .22) return; if (!par[r.d.k]) { par[r.d.k] = []; ordre.push(r.d.k); } par[r.d.k].push(r); });
+      var E = I.ev.find(txt).filter(function (r) { return r.c >= .6; }).slice(0, 3), muets = [["philippe", "Édouard Philippe"]].concat(A.map(function (a) { return [a.id, a.nom]; })).filter(function (x) { return !par[x[0]]; }).map(function (x) { return x[1]; });
+      var h = '<div class="thead rq"><p class="rq-k">Qui propose quoi</p><h1>' + esc(txt.charAt(0).toUpperCase() + txt.slice(1)) + "</h1></div>";
+      if (!ordre.length) return h + '<p class="rq-vide">Aucune mesure trouvée sur cette question. Essayez le nom de la mesure, ou un seul mot.</p>';
+      var bloc = function (L0) { return '<div class="rq-l">' + L0.map(function (k) { var L = par[k], d = L[0].d, ex = RQ.phrase(d.ext, txt);
+        return '<div class="rq-c"><div class="rq-n">' + esc(d.nom) + "<span>" + (d.m ? "livret, N°" + d.m.num : d.dit ? "propos relevé" : "analyse du groupe") + '</span></div><div><p class="rq-t">' + lienQ(d) + "</p>" + (ex ? '<p class="rq-x">' + esc(court(ex, 260)) + "</p>" : "") +
+          (L.length > 1 ? '<details class="in rq-d"><summary>' + plural(L.length - 1, "autre") + "</summary><ul class=\"lst\">" + L.slice(1, 9).map(function (r) { return "<li>" + lienQ(r.d) + "</li>"; }).join("") + "</ul></details>" : "") + "</div></div>"; }).join("") + "</div>"; };
+      var pos = ordre.filter(function (k) { return par[k][0].tete; }), vois = ordre.filter(function (k) { return !par[k][0].tete; });
+      if (pos.length) h += bloc(pos); if (vois.length) h += '<h2 class="h2">' + (pos.length ? "Les autres : mesures voisines, sans réponse directe dans nos fiches" : "Mesures voisines, sans réponse directe dans nos fiches") + "</h2>" + bloc(vois);
+      if (muets.length) h += '<p class="mut rq-m">Rien trouvé dans nos fiches pour : ' + esc(muets.join(", ")) + ". Cela ne veut pas dire qu'ils n'ont pas de position.</p>";
+      if (E.length) h += '<h2 class="h2">Ce que disent les études, selon nos analyses</h2>' + E.map(function (r) { return '<div class="rq-e"><p>' + esc(court(RQ.phrase(r.d.texte, txt), 420)) + '</p><p class="mut">Analyse de la mesure ' + lienQ(r.d) + "</p></div>"; }).join("");
+      return h; };
     $("#gq").addEventListener("input", function () {
-      var q = norm(this.value.trim());
+      var brut = this.value.trim(), q = norm(brut);
       if (!q) { go(prev); return; }
       if (cur !== "recherche") prev = cur;
-      var ms = P.mesures.filter(function (m) { return mt(m._txt, q); }), as = advAll.filter(function (x) { return mt(x.s, q); });
       $$(".tab").forEach(function (t) { t.setAttribute("aria-selected", false); });
       $$("#app > .panel").forEach(function (p) { p.hidden = p.id !== "p-recherche"; }); cur = "recherche";
-      $("#p-recherche").innerHTML = '<div class="thead"><h1>Recherche</h1><p class="mut">' + plural(ms.length, "mesure") + " de Philippe, " + plural(as.length, "analyse") + " d'adversaires</p></div>" +
+      var ms = P.mesures.filter(function (m) { return mt(m._txt, q); }), as = advAll.filter(function (x) { return mt(x.s, q); }), exact = /^(n\W{0,2})?\d+$/i.test(brut);
+      var liste = '<p class="mut">' + plural(ms.length, "mesure") + " de Philippe, " + plural(as.length, "analyse") + " d'adversaires</p>" +
         (ms.length ? '<h2 class="h2">Mesures de Philippe</h2><ul class="lst">' + ms.slice(0, 60).map(function (m) { return mlink(m, ' <span class="mut">· ' + esc(thById[m.theme].court) + "</span>"); }).join("") + "</ul>" : "") +
-        (as.length ? '<h2 class="h2">Programmes adverses</h2><ul class="lst">' + as.slice(0, 60).map(function (x) { return '<li><a href="#" data-go="' + x.t + '" data-sub="adversaires" data-r="' + rid(x.titre) + '">' + esc(x.titre) + '</a> <span class="mut">· ' + esc(x.a.nom) + " · " + esc(thById[x.t].court) + "</span></li>"; }).join("") + "</ul>" : "");
+        (as.length ? '<h2 class="h2">Programmes adverses</h2><ul class="lst">' + as.slice(0, 60).map(function (x) { return "<li>" + advA(x) + ' <span class="mut">· ' + esc(x.a.nom) + " · " + esc(thById[x.t].court) + "</span></li>"; }).join("") + "</ul>" : "");
+      clearTimeout(tq); tq = setTimeout(function () {
+        $("#p-recherche").innerHTML = exact ? '<div class="thead"><h1>Recherche</h1></div>' + liste : vueQuestion(brut) + (ms.length + as.length ? '<details class="in rq-tout"><summary>Toutes les fiches contenant exactement « ' + esc(brut) + " »</summary>" + liste + "</details>" : "");
+      }, 160);
     });
 
     $$("#app > .panel").forEach(function (p) { if (p.id === "p-recherche" || p.querySelector(".pgcmt") || (PAX.sansBoite || []).indexOf(p.id.slice(2)) >= 0) return; var t = $("#t-" + p.id.slice(2)); var lab = t ? t.textContent : p.id; var d = document.createElement("div"); d.className = "pgcmt"; d.innerHTML = cbox("page-" + p.id.slice(2), "Commentaire ou recommandation sur l'onglet « " + lab + " »", "").replace("Modifier ou commenter", "Commenter cette page ou faire une recommandation"); p.appendChild(d); });
